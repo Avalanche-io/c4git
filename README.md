@@ -41,7 +41,7 @@ Working Tree          Git Repository         Backing Store
       +----------------------------------------------|
 ```
 
-Every commit that touches a managed file stores only 90 bytes in git. The actual content lives in your configured content store (`C4_STORE` or `~/.c4/config`; c4git uses the first local path given and ignores S3 entries), or in the repo's `.c4/store` when none is configured: a directory-based content store shared with the rest of the c4 toolkit (`c4`, `c4sh`). Because content is addressed by its C4 ID, identical files across branches, repos, or machines are automatically deduplicated.
+Every commit that touches a managed file stores only 90 bytes in git. The actual content lives in your configured content store (`C4_STORE` or `~/.c4/config`; c4git uses only the first entry, and only when it is a local path), or in the repo's `.c4/store` when none is configured, when the first entry is an S3 URI, or when the configured path can't be opened as a store (`clean` and `smudge` fall back without a message; `status` and `verify` say "using repo-local store"): a directory-based content store shared with the rest of the c4 toolkit (`c4`, `c4sh`). Because content is addressed by its C4 ID, identical files across branches, repos, or machines are automatically deduplicated.
 
 ## Configuration
 
@@ -51,7 +51,7 @@ Every commit that touches a managed file stores only 90 bytes in git. The actual
 # .c4git.yaml
 stores:
   - type: directory
-    path: .c4/store       # Local tree store, used when no C4_STORE or ~/.c4/config store is configured
+    path: .c4/store       # Local tree store, used when no local C4_STORE or ~/.c4/config store is in effect; gc works on this one
 
 # File patterns to manage via C4
 patterns:
@@ -77,28 +77,28 @@ The store at `.c4/store` is a tree store -- a content-addressed directory layout
 
 ## Commands
 
-| Command | Description |
-|---|---|
-| `c4git init` | Configure the current git repo for c4git |
-| `c4git clean` | Clean filter (stdin/stdout, called by git) |
-| `c4git smudge` | Smudge filter (stdin/stdout, called by git) |
-| `c4git status` | Show managed files and store status (ok/missing) |
-| `c4git verify` | Verify working tree files against committed C4 IDs |
-| `c4git gc` | Show unreferenced objects in the local store (dry run) |
-| `c4git gc --force` | Remove unreferenced objects from the local store |
-| `c4git version` | Print version |
+| Command            | Description                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `c4git init`       | Configure the current git repo for c4git                                                                                           |
+| `c4git clean`      | Clean filter (stdin/stdout, called by git)                                                                                         |
+| `c4git smudge`     | Smudge filter (stdin/stdout, called by git)                                                                                        |
+| `c4git status`     | Show managed files and store status (ok/missing)                                                                                   |
+| `c4git verify`     | Verify working tree files against committed C4 IDs                                                                                 |
+| `c4git gc`         | Show unreferenced objects in the store `.c4git.yaml` names (dry run)                                                               |
+| `c4git gc --force` | Remove unreferenced objects from the store `.c4git.yaml` names; a configured `C4_STORE` or `~/.c4/config` store is never collected |
+| `c4git version`    | Print version                                                                                                                      |
 
 ## Comparison
 
-| | c4git | git-lfs | git-annex | Perforce |
-|---|---|---|---|---|
-| Server required | No | Yes | No | Yes |
-| Storage backends | Local directory (any mount) | LFS server | Various | P4 server |
-| Deduplication | Automatic | No | Yes | No |
-| Cross-repo sharing | Yes | No | Possible | No |
-| Complexity | Minimal | Moderate | High | High |
-| Content standard | SMPTE ST 2114 | None | None | None |
-| Offline support | Full | Partial | Full | None |
+|                    | c4git                       | git-lfs    | git-annex | Perforce  |
+| ------------------ | --------------------------- | ---------- | --------- | --------- |
+| Server required    | No                          | Yes        | No        | Yes       |
+| Storage backends   | Local directory (any mount) | LFS server | Various   | P4 server |
+| Deduplication      | Automatic                   | No         | Yes       | No        |
+| Cross-repo sharing | Yes                         | No         | Possible  | No        |
+| Complexity         | Minimal                     | Moderate   | High      | High      |
+| Content standard   | SMPTE ST 2114               | None       | None      | None      |
+| Offline support    | Full                        | Partial    | Full      | None      |
 
 ## Design Decisions
 

@@ -20,7 +20,7 @@
 - `smudge` — Runs smudge filter (stdin -> stdout)
 - `status` — Lists managed files with store presence (ok/missing), shows full relative paths
 - `verify` — Checks working tree files against stored C4 IDs (ok/modified/not restored/missing/error)
-- `gc` — Removes unreferenced objects from local store (dry run by default, `--force` to delete). Tracks freed size separately from total unreferenced size.
+- `gc` — Removes unreferenced objects from the store `.c4git.yaml` names, never the configured `C4_STORE` store (dry run by default, `--force` to delete). Tracks freed size separately from total unreferenced size.
 - `version` — Prints version string
 
 ### `cmd/c4git/git.go` — Shared git helpers
