@@ -75,6 +75,8 @@ The store at `.c4/store` is a tree store -- a content-addressed directory layout
 - Writes `.gitattributes` entries mapping each pattern to the `c4` filter
 - Configures git's `filter.c4.clean`, `filter.c4.smudge`, and `filter.c4.required` settings
 
+A fresh clone holds each managed file as its 90-byte C4 ID, because the `filter.c4.*` settings are local to a repository and a clone carries neither them nor the ignored `.c4/store`: to get the content, configure a store that holds it (`C4_STORE` or `~/.c4/config`), run `c4git init` in the clone, and check the managed files out again with `git rm --cached -r -q . && git reset -q --hard` (a plain `git checkout -- .` or `git reset --hard` leaves files git sees as unchanged); until then `c4git verify` reports them as "not restored" and exits 1.
+
 ## Commands
 
 | Command            | Description                                                                                                                        |
@@ -83,7 +85,7 @@ The store at `.c4/store` is a tree store -- a content-addressed directory layout
 | `c4git clean`      | Clean filter (stdin/stdout, called by git)                                                                                         |
 | `c4git smudge`     | Smudge filter (stdin/stdout, called by git)                                                                                        |
 | `c4git status`     | Show managed files and store status (ok/missing)                                                                                   |
-| `c4git verify`     | Verify working tree files against committed C4 IDs                                                                                 |
+| `c4git verify`     | Verify working tree files against committed C4 IDs; exits 1 when a file is not restored or missing                                 |
 | `c4git gc`         | Show unreferenced objects in the store `.c4git.yaml` names (dry run)                                                               |
 | `c4git gc --force` | Remove unreferenced objects from the store `.c4git.yaml` names; a configured `C4_STORE` or `~/.c4/config` store is never collected |
 | `c4git version`    | Print version                                                                                                                      |
