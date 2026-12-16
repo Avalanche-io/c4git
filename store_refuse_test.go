@@ -126,23 +126,45 @@ func TestConfiguredStoreThatCannotBeOpenedRefuses(t *testing.T) {
 			p := filepath.Join(locked, "store")
 			return []string{"C4_STORE=" + p}, p
 		}},
-		{"C4_STORE is a relative path", func(t *testing.T, home string) ([]string, string) {
-			// os.Setenv, not t.Setenv: c4git builds with Go 1.16.
-			prev, had := os.LookupEnv("C4_STORE")
-			os.Setenv("C4_STORE", "relative/store")
-			t.Cleanup(func() {
-				if had {
-					os.Setenv("C4_STORE", prev)
+		{"the config file's store is a relative path", func(t *testing.T, home string) ([]string, string) {
+			// Core refuses a relative store path in the config file, which
+			// has no current folder; a relative C4_STORE stays relative to
+			// where the command runs, by design, so the config file is the
+			// case. The subprocess gets this home with C4_STORE unset.
+			cfg := filepath.Join(home, ".c4", "config")
+			os.MkdirAll(filepath.Dir(cfg), 0o755)
+			os.WriteFile(cfg, []byte("store = relative/store\n"), 0o644)
+			// The probe reads the same config: HOME (and USERPROFILE) point
+			// at that home and C4_STORE is unset, in this process, for the
+			// probe only. os.Setenv, not t.Setenv: c4git builds with Go 1.16.
+			restore := map[string]*string{}
+			for _, k := range []string{"HOME", "USERPROFILE", "C4_STORE"} {
+				if v, ok := os.LookupEnv(k); ok {
+					v := v
+					restore[k] = &v
 				} else {
-					os.Unsetenv("C4_STORE")
+					restore[k] = nil
 				}
-			})
-			if st, err := c4store.OpenConfigured(); err == nil {
-				os.RemoveAll("relative")
-				_ = st
-				t.Skip("core at c4git's pin opens a relative store path; this case runs once the pinned core refuses one")
 			}
-			return []string{"C4_STORE=relative/store"}, "relative/store"
+			os.Setenv("HOME", home)
+			os.Setenv("USERPROFILE", home)
+			os.Unsetenv("C4_STORE")
+			_, statErr := os.Stat("relative")
+			_, err := c4store.OpenConfigured()
+			if os.IsNotExist(statErr) {
+				os.RemoveAll("relative")
+			}
+			for k, v := range restore {
+				if v == nil {
+					os.Unsetenv(k)
+				} else {
+					os.Setenv(k, *v)
+				}
+			}
+			if err == nil {
+				t.Skip("core at c4git's pin opens a relative store path from the config file; this case runs once the pinned core refuses one")
+			}
+			return nil, "relative/store"
 		}},
 	}
 	for _, c := range cases {
