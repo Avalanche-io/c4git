@@ -27,7 +27,7 @@ c4git init
 c4git uses git's native [clean/smudge filter](https://git-scm.com/book/en/v2/Customizing-Git-Git-Attributes) mechanism:
 
 - **Clean** (on `git add`): Computes the C4 ID of the file, stores the original content in the backing store, and writes a bare 90-byte C4 ID to git. No newline, no prefix -- exactly 90 characters of base58-encoded SHA-512 hash.
-- **Smudge** (on `git checkout`): Reads the 90-byte C4 ID from the git blob, fetches the original content from the store, and writes it to the working tree. If the content is not in the store, the bare ID passes through unchanged.
+- **Smudge** (on `git checkout`): Reads the 90-byte C4 ID from the git blob, fetches the original content from the store, and writes it to the working tree, checking as it copies that the bytes are that C4 ID; bytes that are not are refused, naming both C4 IDs, and git fails that file's checkout. If the content is not in the store, the bare ID passes through unchanged.
 
 The clean filter is idempotent: if the input is already a 90-byte C4 ID (or 91 bytes with a trailing newline), it passes through without re-storing.
 

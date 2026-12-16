@@ -2,6 +2,8 @@ package filter
 
 import (
 	"bytes"
+	"crypto/sha512"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -77,6 +79,16 @@ func Smudge(r io.Reader, w io.Writer, s Store) error {
 	}
 	defer rc.Close()
 
-	_, err = io.Copy(w, rc)
-	return err
+	// The bytes are hashed as they are copied, and bytes that are not this
+	// C4 ID are an error naming both, so git (with filter.c4.required) fails
+	// the checkout rather than writing them as the file. Through 1.0.27 they
+	// were copied unchecked, exit 0.
+	h := sha512.New()
+	if _, err := io.Copy(io.MultiWriter(w, h), rc); err != nil {
+		return err
+	}
+	if got := c4.Digest(h.Sum(nil)).ID(); got != id {
+		return fmt.Errorf("the store's bytes for %s are not that C4 ID; they are %s, and were not restored as it", id, got)
+	}
+	return nil
 }
