@@ -199,12 +199,8 @@ func TestIntegrationVerify(t *testing.T) {
 		t.Fatalf("verify should report modified, got:\n%s", out)
 	}
 
-	// Delete the file.
-	os.Remove(filepath.Join(repoDir, "hero.exr"))
-	out = c4git("verify")
-	if !strings.Contains(out, "missing") {
-		t.Fatalf("verify should report missing, got:\n%s", out)
-	}
+	// A deleted file, which verify reports as missing with exit 1, is in
+	// verify_exit_test.go.
 }
 
 func TestIntegrationGC(t *testing.T) {

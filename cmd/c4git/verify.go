@@ -86,5 +86,13 @@ func runVerify() error {
 		fmt.Printf(", %d missing", missing)
 	}
 	fmt.Println()
+	// A file whose content is not in the working tree (left as its C4 ID,
+	// gone, or with its content in no store) fails the verify, exit 1. A
+	// modified file does not: it is an edit, which git status reports.
+	// Through 1.0.27 verify exited 0 whatever it found.
+	if notRestored+missing > 0 {
+		return fmt.Errorf("%d of %d managed files do not hold their content (%d not restored, %d missing)",
+			notRestored+missing, len(files), notRestored, missing)
+	}
 	return nil
 }

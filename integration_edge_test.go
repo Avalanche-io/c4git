@@ -658,7 +658,7 @@ func TestVerifyIntegrity(t *testing.T) {
 		t.Skip("skipping integration test in short mode")
 	}
 
-	repoDir, git, c4git, _ := testRepoWithErr(t)
+	repoDir, git, c4git, c4gitErr := testRepoWithErr(t)
 
 	contentA := []byte("file A for verification")
 	contentB := []byte("file B for verification")
@@ -667,6 +667,7 @@ func TestVerifyIntegrity(t *testing.T) {
 	commitAll(t, git, "a.exr", "b.exr")
 
 	// All should be ok initially.
+	var err error
 	out := c4git("verify")
 	if !strings.Contains(out, "2 ok") {
 		t.Fatalf("verify should report 2 ok, got:\n%s", out)
@@ -687,7 +688,10 @@ func TestVerifyIntegrity(t *testing.T) {
 
 	// Delete b.exr.
 	os.Remove(filepath.Join(repoDir, "b.exr"))
-	out = c4git("verify")
+	out, err = c4gitErr("verify")
+	if err == nil {
+		t.Fatalf("verify with a file missing exited 0:\n%s", out)
+	}
 	if !strings.Contains(out, "missing") {
 		t.Fatalf("verify should detect missing file, got:\n%s", out)
 	}
@@ -695,7 +699,10 @@ func TestVerifyIntegrity(t *testing.T) {
 	// Corrupt the store by removing the backing content for a.exr.
 	// First restore a.exr to its original content so verify checks the store.
 	writeFile(t, repoDir, "a.exr", contentA)
-	out = c4git("verify")
+	out, err = c4gitErr("verify")
+	if err == nil {
+		t.Fatalf("verify with a file missing exited 0:\n%s", out)
+	}
 	// a.exr should be ok since content matches.
 	if !strings.Contains(out, "ok") {
 		t.Fatalf("verify should show ok after restoring content, got:\n%s", out)
@@ -714,7 +721,10 @@ func TestVerifyIntegrity(t *testing.T) {
 
 	// Tamper with a.exr so it mismatches.
 	writeFile(t, repoDir, "a.exr", []byte("different content now"))
-	out = c4git("verify")
+	out, err = c4gitErr("verify")
+	if err == nil {
+		t.Fatalf("verify with a file missing exited 0:\n%s", out)
+	}
 	if !strings.Contains(out, "missing") {
 		t.Fatalf("verify should detect missing from store, got:\n%s", out)
 	}
