@@ -127,7 +127,16 @@ func TestConfiguredStoreThatCannotBeOpenedRefuses(t *testing.T) {
 			return []string{"C4_STORE=" + p}, p
 		}},
 		{"C4_STORE is a relative path", func(t *testing.T, home string) ([]string, string) {
-			t.Setenv("C4_STORE", "relative/store")
+			// os.Setenv, not t.Setenv: c4git builds with Go 1.16.
+			prev, had := os.LookupEnv("C4_STORE")
+			os.Setenv("C4_STORE", "relative/store")
+			t.Cleanup(func() {
+				if had {
+					os.Setenv("C4_STORE", prev)
+				} else {
+					os.Unsetenv("C4_STORE")
+				}
+			})
 			if st, err := c4store.OpenConfigured(); err == nil {
 				os.RemoveAll("relative")
 				_ = st
