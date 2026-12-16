@@ -16,6 +16,9 @@ import (
 )
 
 func runGC(force bool) error {
+	if _, err := configuredStore(); err != nil {
+		return err
+	}
 	cfg, err := config.Load(".")
 	if err != nil {
 		return err

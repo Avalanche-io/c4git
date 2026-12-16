@@ -67,10 +67,10 @@ func openStore() (*c4store.TreeStore, error) {
 
 func openStoreQuiet(quiet bool) (*c4store.TreeStore, error) {
 	// Prefer the user's configured global store (C4_STORE / ~/.c4/config).
-	if s, err := c4store.OpenConfigured(); err == nil && s != nil {
-		return s, nil
+	if s, err := configuredStore(); err != nil || s != nil {
+		return s, err
 	}
-	// Fall back to repo-local .c4/store.
+	// No store configured: fall back to repo-local .c4/store.
 	cfg, err := config.Load(".")
 	if err != nil {
 		return nil, err
@@ -85,6 +85,24 @@ func openStoreQuiet(quiet bool) (*c4store.TreeStore, error) {
 	if !quiet {
 		fmt.Fprintf(os.Stderr, "c4git: using repo-local store %s\n", cfg.Stores[0].Path)
 		fmt.Fprintf(os.Stderr, "       To share across repos: export C4_STORE=~/.c4/store\n")
+	}
+	return s, nil
+}
+
+// configuredStore opens the store C4_STORE or ~/.c4/config names. It
+// returns nil and no error when none is configured, or when the first entry
+// is not a local path (an S3 URI, say): c4git uses only a local first
+// entry, and the caller then uses the repo-local store, as documented. A
+// local path that is configured and can't be opened (a regular file, a
+// folder that can't be made, a value core refuses) is an error naming it
+// and why, never a reason to use another: content cleaned into the
+// repo-local store instead is not where a clone that expects the named
+// store looks. Through 1.0.27 any failure here fell back to the repo-local
+// store, silently for clean and smudge.
+func configuredStore() (*c4store.TreeStore, error) {
+	s, err := c4store.OpenConfigured()
+	if err != nil {
+		return nil, fmt.Errorf("the configured content store couldn't be opened: %w", err)
 	}
 	return s, nil
 }
