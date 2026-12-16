@@ -25,7 +25,8 @@ func TestCheckoutRefusesAStoreObjectWithOtherBytes(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		binName = "c4git.exe"
 	}
-	build := exec.Command("go", "build", "-o", filepath.Join(binDir, binName), "./cmd/c4git")
+	bin := filepath.Join(binDir, binName)
+	build := exec.Command("go", "build", "-o", bin, "./cmd/c4git")
 	build.Dir = projectRoot(t)
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build failed: %v\n%s", err, out)
@@ -53,7 +54,7 @@ func TestCheckoutRefusesAStoreObjectWithOtherBytes(t *testing.T) {
 	must("git", "init", "-b", "main")
 	must("git", "config", "user.email", "test@test.com")
 	must("git", "config", "user.name", "Test")
-	must("c4git", "init")
+	must(bin, "init")
 	ioutil.WriteFile(filepath.Join(repoDir, "hero.exr"), []byte("the right frame bytes\n"), 0644)
 	must("git", "add", ".gitattributes", ".gitignore", ".c4git.yaml", "hero.exr")
 	must("git", "commit", "-m", "initial commit")
@@ -89,7 +90,7 @@ func TestCheckoutRefusesAStoreObjectWithOtherBytes(t *testing.T) {
 	}
 
 	// verify does not call it merely "modified".
-	vout, _ := run("c4git", "verify")
+	vout, _ := run(bin, "verify")
 	if strings.Contains(vout, "modified") {
 		t.Errorf("verify reports the file as modified:\n%s", vout)
 	}
